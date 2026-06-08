@@ -2,7 +2,9 @@
 
 import glob
 import pandas as pd
+import unicodedata
 from datetime import datetime, date, time
+from joblib import Parallel, delayed
 
 def import_excel_data(pattern_path : str, skip_sheets: int = 0):
     """
@@ -16,25 +18,31 @@ def import_excel_data(pattern_path : str, skip_sheets: int = 0):
       concat_df (pd.DataFrame): Dataframe com o conteúdo dos Excels indicados
     """
     file_paths = glob.glob(pattern_path)
-    concat_df = pd.DataFrame()
-    for file_path in file_paths:
-        print(f"\t{file_path}")
+
+    def load_excel_file(file_path):
         # Aqui é lido e interpretado o arquivo Excel. Ele está separado
         # do `pd.read_excel` porque assim ele é carregado na memória apenas
         # uma vez.
+        print(f"\t{file_path}")
         xlsf = pd.ExcelFile(file_path)
 
         # O parâmetro `sheet_name` pode ser uma lista com as abas
         # dentro do arquivo XLSX mas é mais fácil fazer a concatenação
         # uma de cada vez
-        for sheet_name in xlsf.sheet_names[skip_sheets:]:
-            concat_df = pd.concat(
-                    [
-                        concat_df,
-                        pd.read_excel(xlsf, sheet_name=sheet_name, header=0),
-                    ],
-                    ignore_index=True
-            )
+        parallel_sheets = Parallel(n_jobs=-1)(
+                delayed(pd.read_excel)(
+                    xlsf, 
+                    header=0, 
+                    sheet_name=sheet_name
+                ) for sheet_name in xlsf.sheet_names[skip_sheets:])
+        concat_sheets_df = pd.concat(parallel_sheets, ignore_index=True)
+
+        return concat_sheets_df
+
+    parallel_dfs = Parallel(n_jobs=-1)(
+            delayed(load_excel_file)(file_path) for file_path in file_paths)
+    concat_df = pd.concat(parallel_dfs, ignore_index=True)
+
     return concat_df
 
 
@@ -56,6 +64,17 @@ def convert_string_to_time(original_time):
 
 
 def convert_something_to_int(original_data):
+    """
+    Converte a entrada de vários tipos diferentes em inteiros.
+
+    Parâmetros:
+        original_data: A entrada pode ser qualquer de qualquer tipo
+
+    Retorno:
+        ret_int: Se a entrada já for um inteiro, retorna ele mesmo.
+                 Se a entrada for um float, é convertido para inteiro.
+                 Se for qualquer outra coisa, retorna 0 (zero).
+    """
     if original_data is int:
         return original_data
 
@@ -65,6 +84,22 @@ def convert_something_to_int(original_data):
         ret_int = int(0.0)
 
     return ret_int
+
+
+def convert_to_plain_uppercase(original_text):
+    """
+    Converte as strings de entrada em maiúsculas e sem acento.
+
+    Parâmetros:
+        original_text: A entrada deve ser algum tipo conversível em string
+
+    Retorno:
+        plain_text: Texto plano em maiúsculas e sem diacríticos
+    """
+    decoded_text = unicodedata.normalize('NFKD', str(original_text))
+    plain_text = ''.join(
+            [char for char in decoded_text if not unicodedata.combining(char)])
+    return plain_text.upper()
 
 
 def main():
@@ -182,6 +217,15 @@ def main():
         "NOME_DELEGACIA",
         "NUM_BO"]
     )
+
+    # As colunas `RUBRICA` e `NATUREZA_APURADA` contém o mesmo tipo de
+    # informação, qual crime foi cometido. Porém a `RUBRICA` tem uma
+    # variabilidade bem maior (maiúsculas, minúsculas, ordem dos termos,
+    # etc), `NATUREZA_APURADA` é tem os dados mais padronizados.
+    to_drop.extend([
+        "RUBRICA"]
+    )
+
     print("3. Removendo colunas que não serão utilizadas: ", end='')
     df_original.drop(columns=to_drop, inplace=True, errors='ignore')
     print("OK")
@@ -220,6 +264,55 @@ def main():
             convert_something_to_int)
     print("OK")
 
-    print(df_original.dtypes)
+    # Padroniza as colunas `BAIRRO`, `LOGRADOURO` e `NATUREZA_APURADA` para 
+    # maiúsculas e sem acentos.
+    print("7. Remover acentos e mudar para maiúsculas: ", end='')
+    to_convert = [ "BAIRRO", "LOGRADOURO", "NATUREZA_APURADA" ]
+    for col_to_convert in to_convert:
+        df_original[col_to_convert] = df_original[col_to_convert].apply(
+                convert_to_plain_uppercase)
+    print("OK")
+
+    # `LOGRADOURO` será utilizado para gerar outros dados, importante reforçar
+    # a padronização. Algumas vezes o `LOGRADOURO` está junto com o 
+    # `NUMERO_LOGRADOURO`, na mesma coluna.
+    print("8. Remover informação de número da rua do local errado: ", end='')
+    df_original["LOGRADOURO"] = df_original["LOGRADOURO"].str.replace(
+            r'([A-Z0-9-_ ]+),(.*)', r'\1', 
+            regex=True
+    )
+    print("OK")
+
+    # `LATITUDE` e `LONGITUDE` são importantes para as nossas análises,
+    # infelizmente uma série de linhas não tem essas informações.
+    #
+    # Várias linhas tem o valor `NUL,L`, aqui substituímos por NaN
+    print("9. Preencher os dados faltantes de LATITUDE e LONGITUDE: ")
+    df_original.replace('NUL,L', pd.NA, inplace=True)
+
+    # As linhas são agrupadas pelo `LOGRADOURO` e os que estiverem
+    # com NaN na `LATITUDE` ou `LONGITUDE` são substituídas pela 
+    # última informação válida coletada no mesmo `LOGRADOURO`
+    print("\t- Com base no LOGRADOURO: ", end='')
+    df_original[['LATITUDE','LONGITUDE']] = df_original.groupby(
+            'LOGRADOURO')[['LATITUDE','LONGITUDE']].ffill()
+    print("OK")
+
+    # As linhas são agrupadas pelo `BAIRRO` e os que estiverem
+    # com NaN na `LATITUDE` ou `LONGITUDE` são substituídas pela 
+    # última informação válida coletada no mesmo `BAIRRO`
+    print("\t- Com base no BAIRRO: ", end='')
+    df_original[['LATITUDE','LONGITUDE']] = df_original.groupby(
+            'BAIRRO')[['LATITUDE','LONGITUDE']].ffill()
+    print("OK")
+
+    # O que mesmo assim está como NaN na `LATITUDE` ou `LONGITUDE`
+    # é dropado
+    df_original = df_original.dropna(subset=['LATITUDE','LONGITUDE'])
+
+    print("10. Escrevendo os dados processados: ")
+    print(f"\t../data/processed/SPDadosCriminais_2022a2026.csv: ", end='')
+    df_original.to_csv("../data/processed/SPDadosCriminais_2022a2026.csv")
+    print("OK")
 
 main()
