@@ -1,0 +1,26 @@
+# crime-sp-ml — dependências mínimas
+# Instale com:  pip install -r requirements.txt
+#
+# Versões testadas (Python 3.12). Pinagem por faixa mínima para evitar quebra
+# em ambientes ligeiramente diferentes; o projeto foi validado com as versões
+# entre parênteses.
+
+pandas>=2.2          # (testado 3.0.1)
+numpy>=1.26          # (testado 2.4.0)
+scipy>=1.11          # (testado 1.17.1)
+scikit-learn>=1.4    # tem HDBSCAN e HistGradientBoostingClassifier (testado 1.8.0)
+matplotlib>=3.8      # (testado 3.10.8)
+seaborn>=0.13        # (testado 0.13.2)
+plotly>=5.20         # visualização 3D interativa (testado 6.8.0)
+folium>=0.16         # mapas interativos (testado 0.20.0)
+joblib>=1.3          # persistência de modelos (testado 1.5.3)
+openpyxl>=3.1        # leitura dos .xlsx brutos da SSP/SP (testado 3.1.5)
+python-pptx>=0.6.23  # geração da apresentação .pptx
+jupyter>=1.0         # execução dos notebooks
+nbconvert>=7.0       # execução headless dos notebooks (run_all/CI)
+
+# Opcionais (NÃO usados por padrão; o projeto roda sem eles):
+#   geopandas   -> não necessário; mapas usam folium
+#   xgboost     -> não necessário; usamos HistGradientBoostingClassifier (sklearn)
+#   lightgbm    -> idem acima
+#   hdbscan     -> não necessário; usamos sklearn.cluster.HDBSCAN
