@@ -12,8 +12,14 @@ Registro do que foi rodado na revisão final, com resultados reais.
 | `python src/ura_ranking.py` | OK — regenerou `ura_examples.md` |
 | `python src/build_presentation.py` | OK — regenerou `apresentacao_crime_sp_ml.pptx` e `.md` |
 | `python run_all.py --rapido` | OK — concluído em 148s; melhor modelo por `accuracy`: random_forest |
+| `python run_all.py` (completo) | OK — concluído em ~359s; regenerou EDA, 7 mapas, 3D, clustering, modelo e exemplos da URA |
+| `jupyter nbconvert --execute` nos 6 notebooks | OK — 0 erros; header sem caminho absoluto |
 
-## Resultado do modelo (run_all --rapido)
+O `run_all.py` completo foi executado uma última vez nesta revisão e terminou
+sem erro. Os números do modelo são os mesmos do `--rapido` (treino determinístico
+com semente fixa): nada de métrica foi alterado.
+
+## Resultado do modelo (idêntico em --rapido e no run completo)
 
 ```
 Treino: 930.909 | Teste: 310.303 | classes: 20
@@ -41,16 +47,18 @@ Treino: 930.909 | Teste: 310.303 | classes: 20
 - **Tom dos textos.** README, proposta, slides e exemplos da URA reescritos em
   linguagem mais direta e acadêmica, sem frases promocionais.
 
-## Comandos não executados nesta revisão (e por quê)
+## Reprodução pela banca
 
-- `python run_all.py` (completo, com mapas/3D/clustering): rodamos o `--rapido`
-  (dados + modelo) e regeramos clustering à parte. O caminho completo já tinha
-  sido validado na entrega anterior (333s) e não houve mudança no código de
-  mapas/3D, então não regeramos os HTMLs para não trocar os IDs de render sem
-  necessidade.
-- Re-execução dos notebooks: não foi preciso. O modelo é determinístico (mesma
-  semente), os números não mudaram, e o que mudou em `model_metrics.json`
-  (caminhos e critério de seleção) não aparece nas saídas dos notebooks.
+Para regenerar tudo do zero (a partir da base já limpa em `data/processed/`):
+
+```bash
+pip install -r requirements.txt
+python run_all.py
+```
+
+Leva ~6 minutos nesta máquina. Como o treino tem semente fixa, os números saem
+iguais aos registrados aqui; mapas e gráficos 3D mudam apenas o identificador
+interno de render do HTML, não o conteúdo.
 
 ## Ambiente
 - Python 3.12, Windows. scikit-learn 1.8.0 (mesma versão dos `.joblib`).

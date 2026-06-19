@@ -58,7 +58,7 @@
       "f1_weighted": 0.3303788359020095,
       "top2_accuracy": 0.6948208686348505,
       "top3_accuracy": 0.8134146302162725,
-      "fit_seconds": 35.5
+      "fit_seconds": 37.3
     },
     "random_forest": {
       "accuracy": 0.45670199772480446,
@@ -67,7 +67,7 @@
       "f1_weighted": 0.39596858672949337,
       "top2_accuracy": 0.7139022181545135,
       "top3_accuracy": 0.827491194090937,
-      "fit_seconds": 38.2
+      "fit_seconds": 45.3
     },
     "hist_gradient_boosting": {
       "accuracy": 0.44252875415319864,
@@ -76,7 +76,7 @@
       "f1_weighted": 0.37621602104404833,
       "top2_accuracy": 0.7042406937735053,
       "top3_accuracy": 0.81876746277026,
-      "fit_seconds": 16.1
+      "fit_seconds": 16.2
     },
     "hist_gradient_boosting_balanced": {
       "accuracy": 0.15340812045001176,
@@ -85,7 +85,7 @@
       "f1_weighted": 0.2026317928306552,
       "top2_accuracy": 0.2687212176485564,
       "top3_accuracy": 0.36971927438664787,
-      "fit_seconds": 31.1
+      "fit_seconds": 29.4
     }
   },
   "classification_report_melhor": {
