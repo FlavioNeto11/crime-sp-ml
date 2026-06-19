@@ -76,8 +76,10 @@ def convert_string_to_time(original_time):
       datetime.time: Se a entrada foi uma string no formato HH:MM:SS*
     """
     hhmmss = original_time
-    if original_time is str:
-        hhmmss = datetime.time(int(hour[0:2]), int(hour[3:5]), int(hour[6:8]))
+    if isinstance(original_time, str):
+        hhmmss = time(int(original_time[0:2]),
+                      int(original_time[3:5]),
+                      int(original_time[6:8]))
     return hhmmss
 
 
@@ -93,10 +95,10 @@ def convert_something_to_int(original_data):
                  Se a entrada for um float, é convertido para inteiro.
                  Se for qualquer outra coisa, retorna 0 (zero).
     """
-    if original_data is int:
+    if isinstance(original_data, int):
         return original_data
 
-    if original_data is float:
+    if isinstance(original_data, float):
         ret_int = int(original_data)
     else:
         ret_int = int(0.0)
