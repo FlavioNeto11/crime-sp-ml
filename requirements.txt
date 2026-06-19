@@ -1,5 +1,5 @@
 # Dependências do projeto.  Instalação:  pip install -r requirements.txt
-# Python 3.10+.
+# Python 3.11+ (o pin scikit-learn>=1.8 exige Python >=3.11; testado em 3.12).
 
 pandas>=2.0
 numpy>=1.24
