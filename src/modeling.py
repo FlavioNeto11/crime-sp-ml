@@ -48,7 +48,7 @@ from sklearn.metrics import (
     top_k_accuracy_score,
 )
 
-from config import MODELS_DIR, FIGURES_DIR, REPORTS_DIR, RANDOM_STATE
+from config import MODELS_DIR, FIGURES_DIR, REPORTS_DIR, RANDOM_STATE, rel_to_root
 
 # Features de ENTRADA do modelo (target nunca entra aqui)
 FEATURES = ["lat", "lon", "hora_sin", "hora_cos"]
@@ -153,7 +153,16 @@ def _confusion_png(y_test, y_pred, classes, nome="confusion_matrix.png") -> str:
 # Treino completo + seleção + persistência
 # ---------------------------------------------------------------------------
 def train_all(df: pd.DataFrame, test_size: float = 0.25,
-              selecionar_por: str = "top3_accuracy") -> dict:
+              selecionar_por: str = "accuracy") -> dict:
+    """
+    Treina e compara os modelos, escolhe um e persiste.
+
+    A seleção usa `accuracy` (top-1) e NÃO top-3. Motivo: o top-3 é dominado pela
+    base-rate (as 3 classes mais comuns já cobrem ~81% das ocorrências), então
+    quase todos os modelos empatam nessa métrica com o baseline de prioris. O
+    top-1 é onde o uso de local+hora gera ganho mensurável sobre o baseline, e é
+    a métrica mais honesta para comparar os modelos aqui.
+    """
     X, y, le = build_xy(df)
     classes = list(le.classes_)
 
@@ -180,9 +189,9 @@ def train_all(df: pd.DataFrame, test_size: float = 0.25,
               f"top2={t2 if t2 is None else round(t2,3)} "
               f"top3={t3 if t3 is None else round(t3,3)} ({m['fit_seconds']}s)")
 
-    # Seleção: melhor entre os modelos NÃO triviais com predict_proba
+    # Seleção: melhor entre os modelos NÃO triviais (exclui baselines dummy)
     candidatos = {k: v for k, v in resultados.items()
-                  if not k.startswith("dummy") and v.get("top3_accuracy") is not None}
+                  if not k.startswith("dummy") and v.get(selecionar_por) is not None}
     best_name = max(candidatos, key=lambda k: candidatos[k][selecionar_por])
     best_pipe = pipes[best_name]
     print(f"\nMelhor modelo (por {selecionar_por}): {best_name}")
@@ -211,10 +220,10 @@ def train_all(df: pd.DataFrame, test_size: float = 0.25,
         "modelos": resultados,
         "classification_report_melhor": report,
         "arquivos": {
-            "modelo": str(MODELS_DIR / "crime_classifier.joblib"),
-            "label_encoder": str(MODELS_DIR / "label_encoder.joblib"),
-            "scaler": str(MODELS_DIR / "preprocessing_pipeline.joblib"),
-            "confusion_matrix": cm_path,
+            "modelo": rel_to_root(MODELS_DIR / "crime_classifier.joblib"),
+            "label_encoder": rel_to_root(MODELS_DIR / "label_encoder.joblib"),
+            "scaler": rel_to_root(MODELS_DIR / "preprocessing_pipeline.joblib"),
+            "confusion_matrix": rel_to_root(cm_path),
         },
     }
     with open(REPORTS_DIR / "model_metrics.json", "w", encoding="utf-8") as f:

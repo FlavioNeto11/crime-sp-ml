@@ -26,12 +26,21 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import folium
-from sklearn.cluster import MiniBatchKMeans, DBSCAN, HDBSCAN
+from sklearn.cluster import MiniBatchKMeans, DBSCAN
 from sklearn.metrics import (
     silhouette_score,
     davies_bouldin_score,
     calinski_harabasz_score,
 )
+
+# HDBSCAN só existe a partir do scikit-learn 1.3. O projeto fixa 1.8 no
+# requirements, mas mantemos um fallback: se a versão instalada não tiver
+# HDBSCAN, o pipeline avisa e segue com KMeans + DBSCAN.
+try:
+    from sklearn.cluster import HDBSCAN
+    _HAS_HDBSCAN = True
+except ImportError:  # scikit-learn < 1.3
+    _HAS_HDBSCAN = False
 
 from config import (
     FIGURES_DIR,
@@ -42,6 +51,7 @@ from config import (
     MAP_POINT_SAMPLE,
     SP_CENTER,
     PERIODO_LABEL,
+    rel_to_root,
 )
 from features import build_cluster_matrix
 
@@ -180,6 +190,13 @@ def run_density_based(X_sample: np.ndarray) -> dict:
             print(f"  DBSCAN eps={eps} min_samples={min_samples}: "
                   f"{n_clusters} clusters, {out['dbscan'][-1]['ruido_pct']}% ruído")
 
+    if not _HAS_HDBSCAN:
+        out["hdbscan_disponivel"] = False
+        print("  HDBSCAN indisponível nesta versão do scikit-learn (<1.3): "
+              "etapa pulada; KMeans e DBSCAN seguem normalmente.")
+        return out
+
+    out["hdbscan_disponivel"] = True
     for mcs in (100, 250, 500):
         hb = HDBSCAN(min_cluster_size=mcs, copy=True).fit(X_sample)
         labels = hb.labels_
@@ -271,11 +288,11 @@ def run_all(df_clean: pd.DataFrame | None = None) -> dict:
         "n_exploratorio": int(len(exp)),
         "features": names,
         "arquivos": {
-            "elbow": str(FIGURES_DIR / "elbow_kmeans.png"),
-            "silhouette": str(FIGURES_DIR / "silhouette_kmeans.png"),
-            "mapa_clusters": mapa,
-            "clusters_3d": c3d,
-            "cluster_summary": str(REPORTS_DIR / "cluster_summary.csv"),
+            "elbow": rel_to_root(FIGURES_DIR / "elbow_kmeans.png"),
+            "silhouette": rel_to_root(FIGURES_DIR / "silhouette_kmeans.png"),
+            "mapa_clusters": rel_to_root(mapa),
+            "clusters_3d": rel_to_root(c3d),
+            "cluster_summary": rel_to_root(REPORTS_DIR / "cluster_summary.csv"),
         },
     }
     with open(REPORTS_DIR / "clustering_metrics.json", "w", encoding="utf-8") as f:

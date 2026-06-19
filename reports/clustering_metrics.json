@@ -122,7 +122,8 @@
         "n_clusters": 4,
         "ruido_pct": 80.6
       }
-    ]
+    ],
+    "hdbscan_disponivel": true
   },
   "n_exploratorio": 1805961,
   "features": [
@@ -132,10 +133,10 @@
     "hora_cos"
   ],
   "arquivos": {
-    "elbow": "C:\\GIT\\crime-sp-ml\\crime-sp-ml\\reports\\figures\\elbow_kmeans.png",
-    "silhouette": "C:\\GIT\\crime-sp-ml\\crime-sp-ml\\reports\\figures\\silhouette_kmeans.png",
-    "mapa_clusters": "C:\\GIT\\crime-sp-ml\\crime-sp-ml\\reports\\maps\\mapa_clusters.html",
-    "clusters_3d": "C:\\GIT\\crime-sp-ml\\crime-sp-ml\\reports\\figures\\clusters_3d.html",
-    "cluster_summary": "C:\\GIT\\crime-sp-ml\\crime-sp-ml\\reports\\cluster_summary.csv"
+    "elbow": "reports/figures/elbow_kmeans.png",
+    "silhouette": "reports/figures/silhouette_kmeans.png",
+    "mapa_clusters": "reports/maps/mapa_clusters.html",
+    "clusters_3d": "reports/figures/clusters_3d.html",
+    "cluster_summary": "reports/cluster_summary.csv"
   }
 }

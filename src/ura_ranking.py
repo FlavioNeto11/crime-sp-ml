@@ -129,12 +129,17 @@ def salvar_exemplos_md(caminho=None) -> str:
     de referência (reproduzível: usa o modelo persistido)."""
     caminho = caminho or (REPORTS_DIR / "ura_examples.md")
     linhas = [
-        "# Exemplos de URA do 190 — ranking de crimes prováveis",
+        "# Exemplos de URA do 190",
         "",
-        "Protótipo acadêmico: dado **(latitude, longitude, hora)**, o modelo "
-        "(`models/crime_classifier.joblib`) estima a probabilidade de cada tipo "
-        "de crime e ordena os mais prováveis. A URA mostra **no máximo 2 crimes** "
-        "+ a opção **falar com atendente**. Não decide, não substitui o humano.",
+        "A ideia da URA é simples: a partir de **(latitude, longitude, hora)** da "
+        "ligação, o modelo estima quais tipos de ocorrência são mais prováveis "
+        "naquele ponto e horário e usa isso para **ordenar as opções do menu**. "
+        "O menu mostra no máximo **2 tipos** e termina **sempre** com a opção de "
+        "*falar com atendente* — quem liga nunca fica preso ao menu.",
+        "",
+        "Importante: isto ordena opções, não classifica a ocorrência nem decide "
+        "o despacho. As probabilidades abaixo aparecem só para inspeção; o cidadão "
+        "vê apenas o texto do menu.",
         "",
     ]
     for nome, lat, lon, h in CASOS_REFERENCIA:
@@ -153,11 +158,11 @@ def salvar_exemplos_md(caminho=None) -> str:
         linhas.append(f"> {gerar_opcoes_ura(lat, lon, h)}")
         linhas.append("")
     linhas.append("---")
-    linhas.append("**Observação:** note como o ranking muda com o contexto — ex.: "
-                  "em manhã na Zona Leste o *furto de veículo* sobe na lista, "
-                  "enquanto à noite na região central o *roubo* domina. É essa "
-                  "reordenação por local/horário (não a lista bruta) o valor do "
-                  "protótipo para a URA.")
+    linhas.append("O ponto a observar é a mudança de ordem conforme o contexto: "
+                  "de manhã na Zona Leste o *furto de veículo* sobe; à noite na "
+                  "região central o *roubo* aparece em primeiro. É essa reordenação "
+                  "por local e horário que justifica o protótipo — não acertar o "
+                  "crime exato, e muito menos prever ocorrências raras.")
     texto = "\n".join(linhas) + "\n"
     with open(caminho, "w", encoding="utf-8") as f:
         f.write(texto)

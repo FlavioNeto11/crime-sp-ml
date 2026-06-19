@@ -1,77 +1,83 @@
-# Análise espaço-temporal de crimes em São Paulo com ML
-_Clusterização e modelo preditivo para ordenação inteligente de opções em URA do 190 · SSP/SP 2022–2026_
+# Análise espaço-temporal de crimes em São Paulo
+_Localização e horário ajudam a ordenar os tipos de ocorrência? · SSP/SP 2022–2026_
 
 ---
-## 2. Problema
-- Mapas só com lat/long concentram a leitura em áreas de alta circulação (Paulista/Centro).
-- Misturam tipos e horários; podem sugerir conclusões equivocadas.
-- **O tempo (hora/período) agrega informação útil à leitura espacial?**
+## 2. Pergunta do trabalho
+- Mapa só com lat/long destaca áreas de maior circulação (Centro, Paulista) para quase todo tipo de crime.
+- Isso mede registro e movimento, não risco de quem mora ali.
+- Incluir o horário ajuda a separar melhor os tipos e a ordenar opções de atendimento?
 
 ---
-## 3. Dados
-- SSP/SP, município de SP, 2022–2026. **2.084.529** ocorrências.
-- Campos: NATUREZA_APURADA (alvo), LATITUDE/LONGITUDE, HORA_OCORRENCIA_BO, DESCR_PERIODO.
-- 24 classes, **desbalanceadas** (Furto/Roubo ≈ 75%).
+## 3. Dados e filtros
+- SSP/SP, município de SP, 2022–2026 (corte 29/04/2026). 2,08 mi de ocorrências.
+- 24 naturezas após a limpeza; coordenadas inválidas descartadas (~195 mil).
+- Modelo usa só hora exata e 20 classes (ver resultados).
+- Forte desbalanceamento: Furto + Roubo ≈ 75%.
 
 ---
-## 4. Preparação
-- Filtro geográfico (bbox SP), descarte de ~195k coordenadas inválidas.
-- Normalização de período (mojibake/caixa) e da hora; **codificação cíclica** sin/cos.
-- Modelo usa só **hora exata** (sem vazamento); EDA/clustering podem usar hora aproximada por período.
+## 4. Preparação das variáveis
+- Entrada do modelo: latitude, longitude, hora.
+- Hora em seno/cosseno (23h e 0h ficam próximas).
+- Tipo de crime é o alvo — nunca entra como entrada (vazamento).
+- Período textual só na exploração, não no modelo.
 
 ---
-## 5. Mapa sem tempo
-- Densidade concentra no Centro/Paulista (alta circulação).
-- Excluindo a Paulista, outras manchas persistem — não é uma região única.
-- `reports/maps/mapa_crimes_heatmap_sem_tempo.html`
+## 5. Mapa sem o horário
+- Concentração no Centro/Paulista.
+- Tirando a Paulista, outras manchas continuam.
+- Lê concentração de registros e circulação, não risco por morador.
 
 ---
-## 6. Mapa com tempo
-- Cada crime tem assinatura horária (roubo de carga ~9–12h; roubo de veículo ~19–22h).
-- `HeatMapWithTime` por período/hora mostra as manchas se deslocando (hipótese).
+## 6. Mapa com o horário
+- Cada tipo tem horário típico (roubo de carga de dia; roubo de veículo à noite).
+- Observado nos dados; não afirma causa.
 
 ---
 ## 7. Visualização 3D
-- X=longitude, Y=latitude, Z=hora (norm.), cor=tipo de crime.
-- Espaço + tempo + tipo simultaneamente; intuição, não substitui métricas.
+- lon × lat × hora, cor = tipo de crime.
+- Apoio visual para hipóteses, não substitui métrica.
 
 ---
 ## 8. Clusterização
-- KMeans k=9, silhouette ≈ 0.32 (clusters sobrepostos).
-- DBSCAN/HDBSCAN instáveis (1 cluster ou 56–80% ruído).
-- Localização sozinha separa pouco.
+- KMeans sobre lat, lon e hora (seno/cosseno); k = 9.
+- Silhouette ≈ 0.32: grupos pouco separados.
+- DBSCAN/HDBSCAN sensíveis ao parâmetro; sem partição estável.
 
 ---
-## 9. Hipóteses (com cautela)
-- A região central se divide em clusters que diferem essencialmente pelo **horário**.
-- Furto/Roubo dominam todos os clusters (desbalanceamento).
-- Assinaturas diurnas/noturnas por tipo — indícios, não causalidade.
+## 9. O que os clusters sugerem (hipótese)
+- Exploração, não prova.
+- A região central se divide em grupos que mudam pelo horário.
+- Furto/Roubo dominam todos os grupos (desbalanceamento).
 
 ---
 ## 10. Modelo preditivo
-- Entrada lat/long/hora → probabilidade por crime; melhor: **random_forest**.
-- Baseline (Dummy/LogReg) vs RandomForest vs HistGB; split estratificado.
-- Top-1 **45.7%** vs base-rate 36.2% (+9.5 pp).
+- Entrada lat/long/hora → probabilidade por tipo; 20 classes; split estratificado.
+- Comparados Dummy/LogReg/RF/HistGB; vencedor: **random_forest**.
+- Escolha pelo top-1 (acerto da 1ª opção), não pelo top-3.
 
 ---
-## 11. Exemplo URA 190
-- Menu curto: no máx. 2 crimes + falar com atendente.
-- "190. Selecione: 1. Roubo. 2. Furto. 3. Falar com atendente."
-- O ranking muda por local/horário (ver `reports/ura_examples.md`).
+## 11. Exemplo da URA
+- Menu curto: até 2 tipos + falar com atendente (sempre presente).
+- Ordena opções; não classifica a ocorrência nem decide despacho.
+- Ranking muda com local/horário (ver `reports/ura_examples.md`).
 
 ---
-## 12. Resultados
-- Top-1 45.7% | Top-2 71.4% | Top-3 82.7%.
-- Balanced acc 0.071 | Macro-F1 0.065.
-- Matriz de confusão colapsa em Furto/Roubo (desbalanceamento). Variante balanceada: bal-acc 0.163, top-1 15.3%.
+## 12. Resultados do modelo
+- Top-1 **45.7%** vs base-rate 36.2% (**+9.5 pp**).
+- Top-3 82.7% ≈ baseline 81.2% → mérito da distribuição.
+- Balanced acc 0.071 e macro-F1 0.065: **baixos**.
+- Melhora o top-1, mas concentra previsões nas classes frequentes; pouca leitura para crimes raros.
 
 ---
-## 13. Ética e limitações
-- Ordena opções; não decide, não substitui o atendente.
-- Viés de dados históricos; macro-F1 baixo (crimes raros); sem causalidade.
+## 13. Limitações e ética
+- Não distingue bem crimes raros.
+- Mapas refletem registro/circulação, não risco real.
+- Protótipo de ordenação; não decide policiamento; atendente sempre disponível.
+- Possível viés histórico de notificação/policiamento.
 
 ---
 ## 14. Conclusão
-- O tempo melhora a leitura espacial (clusters por horário; +9.5 pp no top-1).
-- Clustering gera hipóteses, mas localização sozinha separa pouco.
-- Classificação ordena opções da URA por local/horário — com ressalvas.
+- O horário ajuda: clusters mudam por hora; top-1 sobe +9.5 pp sobre a base-rate.
+- Clustering gera hipóteses, não prova.
+- Ganho real é modesto e está no top-1; o top-3 vem da distribuição.
+- Próximos: variáveis de contexto, desbalanceamento, validação temporal.

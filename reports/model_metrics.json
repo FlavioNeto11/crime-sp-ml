@@ -31,7 +31,7 @@
     "hora_cos"
   ],
   "melhor_modelo": "random_forest",
-  "selecionado_por": "top3_accuracy",
+  "selecionado_por": "accuracy",
   "modelos": {
     "dummy_most_frequent": {
       "accuracy": 0.3617657579849373,
@@ -49,7 +49,7 @@
       "f1_weighted": 0.19221288666279396,
       "top2_accuracy": 0.695094794442851,
       "top3_accuracy": 0.811883868348034,
-      "fit_seconds": 0.4
+      "fit_seconds": 0.5
     },
     "logistic_regression": {
       "accuracy": 0.4042725980734959,
@@ -58,7 +58,7 @@
       "f1_weighted": 0.3303788359020095,
       "top2_accuracy": 0.6948208686348505,
       "top3_accuracy": 0.8134146302162725,
-      "fit_seconds": 36.7
+      "fit_seconds": 35.5
     },
     "random_forest": {
       "accuracy": 0.45670199772480446,
@@ -67,7 +67,7 @@
       "f1_weighted": 0.39596858672949337,
       "top2_accuracy": 0.7139022181545135,
       "top3_accuracy": 0.827491194090937,
-      "fit_seconds": 37.7
+      "fit_seconds": 38.2
     },
     "hist_gradient_boosting": {
       "accuracy": 0.44252875415319864,
@@ -76,7 +76,7 @@
       "f1_weighted": 0.37621602104404833,
       "top2_accuracy": 0.7042406937735053,
       "top3_accuracy": 0.81876746277026,
-      "fit_seconds": 14.3
+      "fit_seconds": 16.1
     },
     "hist_gradient_boosting_balanced": {
       "accuracy": 0.15340812045001176,
@@ -85,7 +85,7 @@
       "f1_weighted": 0.2026317928306552,
       "top2_accuracy": 0.2687212176485564,
       "top3_accuracy": 0.36971927438664787,
-      "fit_seconds": 29.2
+      "fit_seconds": 31.1
     }
   },
   "classification_report_melhor": {
@@ -224,9 +224,9 @@
     }
   },
   "arquivos": {
-    "modelo": "C:\\GIT\\crime-sp-ml\\crime-sp-ml\\models\\crime_classifier.joblib",
-    "label_encoder": "C:\\GIT\\crime-sp-ml\\crime-sp-ml\\models\\label_encoder.joblib",
-    "scaler": "C:\\GIT\\crime-sp-ml\\crime-sp-ml\\models\\preprocessing_pipeline.joblib",
-    "confusion_matrix": "C:\\GIT\\crime-sp-ml\\crime-sp-ml\\reports\\figures\\confusion_matrix.png"
+    "modelo": "models/crime_classifier.joblib",
+    "label_encoder": "models/label_encoder.joblib",
+    "scaler": "models/preprocessing_pipeline.joblib",
+    "confusion_matrix": "reports/figures/confusion_matrix.png"
   }
 }

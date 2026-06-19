@@ -32,6 +32,20 @@ MODELS_DIR = ROOT / "models"
 for _d in (REPORTS_DIR, FIGURES_DIR, MAPS_DIR, MODELS_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
+
+def rel_to_root(caminho) -> str:
+    """
+    Converte um caminho para uma string relativa à raiz do projeto, em estilo
+    POSIX (barras /). Usado ao gravar caminhos em artefatos (JSONs de métricas)
+    para não vazar caminho absoluto de máquina (ex.: C:\\GIT\\...). Se o caminho
+    estiver fora da raiz, devolve o caminho como está.
+    """
+    p = Path(caminho)
+    try:
+        return p.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return p.as_posix()
+
 # ---------------------------------------------------------------------------
 # Reprodutibilidade e amostragem
 # ---------------------------------------------------------------------------
