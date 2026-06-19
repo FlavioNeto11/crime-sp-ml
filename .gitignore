@@ -216,3 +216,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# crime-sp-ml — cache local do dataframe limpo (regenerável a partir do CSV)
+data/processed/crimes_clean_cache.pkl
+
