@@ -1,122 +1,53 @@
-# crime-sp-ml — Análise espaço-temporal de crimes em São Paulo com ML
+# crime-sp-ml — análise espaço-temporal de crimes em São Paulo
 
-Projeto de Machine Learning sobre as ocorrências criminais da **SSP/SP**
-(2022–2026, município de São Paulo). A pergunta-guia:
+Trabalho de especialização em IA usando as ocorrências criminais da SSP/SP
+(2022–2026, município de São Paulo). A base já vinha coletada e limpa; aqui o
+foco é a análise.
 
-> **Olhar só a localização do crime concentra a leitura em áreas de alta
-> circulação (ex.: Av. Paulista) e pode esconder padrões. O tempo (hora/período)
-> agrega informação útil a essa leitura?**
+## Pergunta do trabalho
 
-O trabalho percorre o ciclo completo: preparação dos dados → análise
-exploratória → mapas sem/com tempo → visualização 3D → **clusterização** →
-**modelo preditivo supervisionado** aplicado a um caso concreto: **ordenar as
-opções de uma URA (Unidade de Resposta Audível) do 190** conforme local e hora.
+Um mapa feito só com latitude e longitude acende quase sempre as mesmas regiões
+de maior circulação — Centro, Avenida Paulista, corredores comerciais — para a
+maioria dos tipos de crime. Isso mostra onde há mais registro e movimento, não o
+risco de quem mora ali. A pergunta é: **incluir o horário ajuda a separar melhor
+os tipos de ocorrência e a ordenar opções de um atendimento?**
 
-> ⚠️ A proposta original (apenas coleta/limpeza/visualização) **evoluiu**. Veja
-> [`reports/proposta_atualizada.md`](reports/proposta_atualizada.md).
+## O que foi feito
 
----
+- Preparação das variáveis a partir da base limpa (coordenadas, hora, período).
+- Análise exploratória (contagens, distribuição por hora, assinatura
+  hora × tipo de crime).
+- Mapas sem o horário e com o horário (densidade por período e por hora) e uma
+  visualização 3D.
+- Clusterização (KMeans, DBSCAN, HDBSCAN) para levantar hipóteses.
+- Um modelo que recebe latitude, longitude e hora e devolve a probabilidade de
+  cada tipo de crime, aplicado a um protótipo de URA do 190 (ordenar as opções
+  do menu).
 
-## Principais resultados
+A proposta original era só coletar/limpar/visualizar; ela mudou para isso.
+Detalhes em [reports/proposta_atualizada.md](reports/proposta_atualizada.md).
 
-**Modelo preditivo (melhor: RandomForest)** — entrada `lat, lon, hora`:
+## Dados usados
 
-| Métrica | RandomForest | Base-rate (`dummy_prior`) |
-|---|---|---|
-| Accuracy (top-1) | **0,457** | 0,362 |
-| Top-2 accuracy | **0,714** | 0,695 |
-| Top-3 accuracy | **0,827** | 0,812 |
-| Balanced accuracy | 0,071 | 0,050 |
-| Macro F1 | 0,065 | 0,027 |
-
-- O **maior ganho** do modelo está no **top-1** (+9,5 pontos sobre a base-rate):
-  localização + hora ajudam a escolher o crime **mais** provável.
-- O **top-3 é dominado pela base-rate** (Furto/Roubo respondem por ~75% dos
-  casos). O valor para a URA é a **reordenação por local/horário** — ex.: de
-  manhã na Zona Leste o *furto de veículo* sobe a #1; à noite na região central
-  o *roubo* domina. Ver [`reports/ura_examples.md`](reports/ura_examples.md).
-- **Desbalanceamento (trade-off explícito):** a variante `class_weight=balanced`
-  triplica a *balanced accuracy* (0,163) mas derruba o top-1 para 0,153 —
-  imprópria para a URA. Documenta o impacto do desbalanceamento.
-
-**Clusterização (KMeans, k=9):** silhouette ≈ **0,32** (clusters sobrepostos —
-*localização sozinha separa pouco*). DBSCAN/HDBSCAN se mostraram instáveis
-(colapso a 1 cluster ou 56–80% de ruído, conforme parâmetros). Ainda assim, a
-**região central se divide em clusters que diferem essencialmente pelo
-horário** — evidência a favor da tese do tempo. Ver
-[`reports/cluster_summary.csv`](reports/cluster_summary.csv).
-
----
-
-## Estrutura do projeto
-
-```
-data/
-  raw/         SPDadosCriminais_2026.xlsx  (demais anos no Portal da SSP/SP)
-  processed/   SPDadosCriminais_Preprocessed.csv.bz2   (dataset limpo — fonte)
-src/
-  config.py          caminhos, constantes, bounding boxes, mapeamentos
-  pipeline.py        limpeza original dos .xlsx -> CSV processado (SSP/SP)
-  utils.py           helpers do pipeline
-  data_loader.py     carga + limpeza final + subsets (supervisionado/exploratório)
-  features.py        features espaço-temporais, scalers, one-hot
-  visualization.py   figuras de EDA (PNG)
-  maps.py            mapas folium (sem/com tempo, Paulista)
-  viz3d.py           visualização 3D (Plotly)
-  clustering.py      KMeans/DBSCAN/HDBSCAN + métricas + resumo
-  modeling.py        modelos supervisionados + métricas + persistência
-  ura_ranking.py     predict_top_crimes / gerar_opcoes_ura
-notebooks/           01_ingestao … 06_visualizacoes (chamam src/)
-reports/
-  figures/           PNGs de EDA, matriz de confusão, 3D (HTML)
-  maps/              mapas folium (HTML)
-  cluster_summary.csv, clustering_metrics.json, model_metrics.json
-  ura_examples.md, proposta_atualizada.md, apresentacao_crime_sp_ml.*
-models/              crime_classifier.joblib, label_encoder.joblib, preprocessing_pipeline.joblib
-run_all.py           orquestra tudo de ponta a ponta
-requirements.txt
-```
-
-## Instalação
-
-```bash
-python -m venv .venv && . .venv/Scripts/activate   # Windows (PowerShell: .\.venv\Scripts\Activate.ps1)
-pip install -r requirements.txt
-```
-
-Requer **Python 3.12+**. Dependências principais: pandas, scikit-learn,
-matplotlib/seaborn, plotly, folium, joblib, python-pptx. (geopandas/xgboost/
-lightgbm/hdbscan **não** são necessários — usamos folium e o `sklearn`.)
+- Fonte: Portal da Transparência da SSP/SP, anos 2022 a 2026 (corte em
+  29/04/2026), filtrados para o município de São Paulo.
+- 2.084.529 ocorrências após a limpeza; **24 naturezas de crime**.
+- Campos centrais: `NATUREZA_APURADA` (o que prever), `LATITUDE`/`LONGITUDE`,
+  `HORA_OCORRENCIA_BO` e `DESCR_PERIODO`.
+- O modelo só usa registros com **hora exata** e coordenada válida. Depois de
+  remover as classes com pouquíssimos exemplos nesse recorte (necessário para o
+  split estratificado), sobram **20 classes** no experimento supervisionado.
 
 ## Como executar
 
-**Tudo de uma vez** (gera todos os artefatos em `reports/` e `models/`):
-
 ```bash
-python run_all.py            # pipeline completo
+pip install -r requirements.txt
+python run_all.py            # gera tudo em reports/ e models/
 python run_all.py --rapido   # só dados + modelo (pula mapas/3D/clustering)
 ```
 
-**Módulos individualmente** (a partir de `src/`):
-
-```bash
-cd src
-python data_loader.py     # constrói o cache limpo e imprime o resumo
-python visualization.py   # figuras de EDA -> reports/figures
-python maps.py            # mapas folium -> reports/maps
-python viz3d.py           # 3D -> reports/figures
-python clustering.py      # clustering -> figuras/mapas/cluster_summary.csv
-python modeling.py        # treina e salva o modelo + métricas
-python ura_ranking.py     # exemplos de URA + reports/ura_examples.md
-```
-
-**Notebooks** (exploração guiada; reaproveitam `src/`):
-
-```bash
-jupyter lab    # abra notebooks/01_ingestao.ipynb … 06_visualizacoes.ipynb
-```
-
-**Usar o modelo no código:**
+Módulos isolados (a partir de `src/`): `visualization.py`, `maps.py`,
+`viz3d.py`, `clustering.py`, `modeling.py`, `ura_ranking.py`. Usar o modelo:
 
 ```python
 import sys; sys.path.insert(0, "src")
@@ -125,44 +56,75 @@ predict_top_crimes(-23.5613, -46.6558, "19:00", top_k=3)
 gerar_opcoes_ura(-23.5487, -46.4583, 8)
 ```
 
-## Entregáveis
+## Principais resultados
 
-- **Código** modular (`src/`) + `run_all.py` + 6 notebooks executáveis.
-- **Figuras** de EDA, **matriz de confusão** e **3D** em `reports/figures/`.
-- **Mapas** interativos (sem/com tempo, Paulista, clusters) em `reports/maps/`.
-- **Métricas**: `model_metrics.json`, `clustering_metrics.json`,
-  `cluster_summary.csv`.
-- **Modelos** persistidos em `models/`.
-- **Exemplo de URA** (`reports/ura_examples.md`), **proposta atualizada** e
-  **apresentação** (`reports/apresentacao_crime_sp_ml.pptx`/`.md`).
+Modelo escolhido: **RandomForest** (entrada: latitude, longitude, hora).
 
-## Como gerar os mapas e a apresentação
+| Métrica | RandomForest | Base-rate (`dummy_prior`) |
+|---|---|---|
+| Acerto da 1ª opção (top-1) | 0,457 | 0,362 |
+| Top-2 | 0,714 | 0,695 |
+| Top-3 | 0,827 | 0,812 |
+| Balanced accuracy | 0,071 | 0,050 |
+| Macro-F1 | 0,065 | 0,027 |
 
-- Mapas/figuras: `python run_all.py` (ou os módulos individuais acima).
-- Apresentação: `python src/build_presentation.py` (gera o `.pptx`); um
-  espelho em Markdown fica em `reports/apresentacao_crime_sp_ml.md`.
+Clusterização: KMeans com k = 9 e silhouette ≈ 0,32. DBSCAN e HDBSCAN não deram
+uma partição estável (variam muito com o parâmetro: de 1 cluster a dezenas, ou
+56–80% de pontos classificados como ruído).
+
+## Leitura correta dos resultados
+
+- O ganho que dá para defender está no **top-1**: 0,457 contra 0,362 do
+  baseline de prioris, ~9,5 pontos percentuais. É aí que latitude/longitude/hora
+  fazem diferença.
+- O **top-3 alto (0,827) engana**: o baseline que só repete as classes mais
+  frequentes já chega a 0,812. As três naturezas mais comuns cobrem ~81% das
+  ocorrências, então top-3 alto é mais consequência da distribuição do que mérito
+  do modelo. Por isso a seleção do modelo usa top-1, não top-3.
+- **Balanced accuracy e macro-F1 são baixos** (0,071 e 0,065). O modelo acerta
+  as classes frequentes e erra as raras; ele não serve para prever crimes raros.
+- O **silhouette ≈ 0,32** indica grupos pouco separados. O clustering é
+  exploratório: levanta hipóteses, não prova estrutura.
+- A utilidade do protótipo de URA é **ordenar as opções prováveis** do menu por
+  local e horário, não acertar a ocorrência nem identificar crime raro.
+
+## Estrutura do repositório
+
+```
+data/processed/   base limpa (CSV comprimido) — entrada de tudo
+src/              módulos (config, data_loader, features, visualization, maps,
+                  viz3d, clustering, modeling, ura_ranking, build_presentation)
+notebooks/        01_ingestao … 06_visualizacoes (chamam src/)
+reports/          figures/, maps/, métricas (.json/.csv), proposta, apresentação,
+                  ura_examples, defesa_banca, cluster_interpretation
+models/           crime_classifier.joblib, label_encoder.joblib,
+                  preprocessing_pipeline.joblib
+run_all.py        roda tudo
+```
 
 ## Limitações
 
-- **Desbalanceamento severo** (Furto/Roubo ≈ 75%): o modelo acerta os crimes
-  comuns, mas tem **macro-F1 baixo** (não distingue bem crimes raros).
-- **Estrutura espacial fraca isolada** (silhouette ≈ 0,3): clusters sobrepostos.
-- **Dados de registro**: refletem subnotificação e circulação, **não** risco por
-  morador; sem causalidade (achados descritos como **hipótese**).
-- Parcela das ocorrências não tem hora exata; a aproximação por período é
-  **exploratória** e não entra no modelo supervisionado.
+- Desbalanceamento forte (Furto/Roubo ≈ 75%): o modelo concentra as previsões
+  nessas classes; macro-F1 baixo.
+- Os mapas de calor medem concentração de registros e circulação, não risco
+  individual; a Paulista aparece por ser área de alta circulação.
+- Parte das ocorrências não tem hora exata; a aproximação por período só é usada
+  na exploração/clustering, nunca no modelo.
+- Nenhum achado é causal — usamos "há indícios", "sugere".
 
 ## Ética
 
-Protótipo **acadêmico** de **ordenação** de opções de menu — **não** decide,
-**não** direciona policiamento e **não** substitui o atendente humano (sempre
-oferecido). Modelos sobre dados históricos podem reproduzir vieses; uso real
-exigiria auditoria, transparência e governança. Detalhes em
-[`reports/proposta_atualizada.md`](reports/proposta_atualizada.md).
+É um protótipo acadêmico. A URA só **ordena opções de menu** e sempre oferece
+"falar com atendente"; não decide despacho nem direciona policiamento. Modelos
+treinados em dados históricos podem reproduzir vieses de notificação e de
+registro, e por isso um uso real exigiria auditoria e transparência.
 
-## Dados
+## Arquivos gerados
 
-Fonte: [Portal da Transparência da SSP/SP](https://www.ssp.sp.gov.br/estatistica/consultas).
-Apenas o arquivo de 2026 é versionado (`data/raw/`); os demais anos podem ser
-baixados do Portal. O CSV processado (`data/processed/`) é a fonte de verdade.
-```
+- `reports/figures/` — EDA, matriz de confusão, 3D (HTML).
+- `reports/maps/` — mapas folium (sem tempo, por período/hora, Paulista, clusters).
+- `reports/model_metrics.json`, `clustering_metrics.json`, `cluster_summary.csv`.
+- `reports/ura_examples.md`, `cluster_interpretation.md`, `defesa_banca.md`,
+  `checklist_entrega.md`, `execucao_final.md`.
+- `reports/apresentacao_crime_sp_ml.pptx` / `.md`.
+- `models/*.joblib`.
