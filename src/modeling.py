@@ -9,13 +9,20 @@
 #   crime como feature (seria vazamento). A hora é codificada de forma cíclica
 #   (sin/cos) para que 23h e 0h fiquem próximas.
 #
-#   Modelos comparados:
-#     - DummyClassifier (baseline trivial)
-#     - LogisticRegression (baseline linear, class_weight balanceado)
-#     - RandomForestClassifier (class_weight balanceado, compacto)
-#     - HistGradientBoostingClassifier (boosting, escala bem em 1M+ linhas)
+#   Modelos comparados (os principais usam priores naturais, SEM class_weight,
+#   porque a URA quer a base-rate real do local/horário):
+#     - DummyClassifier (baselines: classe mais frequente e priores)
+#     - LogisticRegression (baseline linear)
+#     - RandomForestClassifier (não linear, compacto)
+#     - HistGradientBoostingClassifier (boosting)
+#     - HistGradientBoostingClassifier com class_weight="balanced" APENAS para
+#       mostrar o trade-off do desbalanceamento (melhora balanced acc/macro-F1,
+#       mas piora top-1) — não é candidato a melhor modelo.
 #
-#   Métricas: accuracy, balanced accuracy, macro/weighted F1, top-3 accuracy,
+#   Seleção do melhor modelo por top-1 (accuracy), não por top-3 (dominado pela
+#   base-rate). Ver a docstring de train_all.
+#
+#   Métricas: accuracy, balanced accuracy, macro/weighted F1, top-2 e top-3,
 #   classification report e matriz de confusão (normalizada).
 #
 #   Persistência: models/crime_classifier.joblib (melhor pipeline),

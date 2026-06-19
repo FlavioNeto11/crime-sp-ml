@@ -33,6 +33,12 @@ incluir o horário ajuda a separar melhor os tipos de ocorrência?
 - 2.084.529 ocorrências após a limpeza; 24 naturezas de crime.
 - Campos centrais: `NATUREZA_APURADA` (alvo), `LATITUDE`/`LONGITUDE`,
   `HORA_OCORRENCIA_BO`, `DESCR_PERIODO`.
+- A base limpa contém 24 naturezas. No experimento supervisionado, depois dos
+  filtros de coordenada válida, hora exata e remoção das classes raras (poucas
+  ocorrências, que inviabilizam a avaliação estratificada), o modelo final
+  trabalha com 20 dessas classes. É uma decisão metodológica, não um descarte
+  de dado: as 4 classes deixadas de fora têm exemplos de menos para treinar e
+  medir com confiança.
 
 ## Metodologia
 - **Preparação.** Coordenadas convertidas para número e filtradas pelo retângulo
