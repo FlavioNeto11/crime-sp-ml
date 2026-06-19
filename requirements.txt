@@ -8,7 +8,7 @@
 pandas>=2.2          # (testado 3.0.1)
 numpy>=1.26          # (testado 2.4.0)
 scipy>=1.11          # (testado 1.17.1)
-scikit-learn>=1.4    # tem HDBSCAN e HistGradientBoostingClassifier (testado 1.8.0)
+scikit-learn>=1.8,<1.9  # casa com a versão que serializou os .joblib (1.8.0); tem HDBSCAN e HistGradientBoostingClassifier
 matplotlib>=3.8      # (testado 3.10.8)
 seaborn>=0.13        # (testado 0.13.2)
 plotly>=5.20         # visualização 3D interativa (testado 6.8.0)

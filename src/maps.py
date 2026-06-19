@@ -229,20 +229,24 @@ def mapa_por_tipo(df: pd.DataFrame, top_n: int = 6) -> str:
 
 
 def generate_all(df_clean: pd.DataFrame | None = None) -> dict:
-    from data_loader import load_clean, get_exploratory_df, get_supervised_df
+    from data_loader import (load_clean, get_geo_df, get_exploratory_df,
+                             get_supervised_df)
     if df_clean is None:
         df_clean = load_clean()
-    exp = get_exploratory_df(df_clean)                    # geo + período completo
+    geo = get_geo_df(df_clean)                            # só geo válida (sem exigir tempo)
+    exp = get_exploratory_df(df_clean)                    # geo + período/hora
     exact = get_supervised_df(df_clean, min_classe=0)     # geo + hora exata
 
     paths = {}
-    paths["sem_tempo"] = mapa_sem_tempo(exp)
-    paths["heatmap_sem_tempo"] = mapa_heatmap_sem_tempo(exp)
-    paths["paulista_foco"] = mapa_paulista_foco(exp)
-    paths["sem_paulista"] = mapa_sem_paulista(exp)
+    # Mapas SEM tempo / sem dependência temporal -> frame geo-only (mais pontos).
+    paths["sem_tempo"] = mapa_sem_tempo(geo)
+    paths["heatmap_sem_tempo"] = mapa_heatmap_sem_tempo(geo)
+    paths["paulista_foco"] = mapa_paulista_foco(geo)
+    paths["sem_paulista"] = mapa_sem_paulista(geo)
+    paths["por_tipo"] = mapa_por_tipo(geo)
+    # Mapas COM tempo -> frames que carregam o sinal temporal.
     paths["por_periodo"] = mapa_por_periodo(exp)
     paths["por_hora"] = mapa_por_hora(exact)
-    paths["por_tipo"] = mapa_por_tipo(exp)
     return paths
 
 

@@ -267,6 +267,23 @@ def get_exploratory_df(df: pd.DataFrame | None = None,
     return sub[cols].reset_index(drop=True)
 
 
+def get_geo_df(df: pd.DataFrame | None = None) -> pd.DataFrame:
+    """
+    Subset GEO-ONLY: todas as linhas com coordenada válida, SEM exigir tempo.
+
+    Usado nos mapas "sem critério de tempo" (latitude/longitude apenas), que não
+    devem descartar ocorrências geocodificadas só porque lhes falta hora exata
+    ou período textual — ao contrário de get_exploratory_df (que exige um sinal
+    temporal). Cobre ~1,88M linhas vs ~1,81M do exploratório.
+    """
+    if df is None:
+        df = load_clean()
+    sub = df[df["geo_valid"]].copy()
+    cols = ["lat", "lon", "crime", COL_BAIRRO]
+    cols = [c for c in cols if c in sub.columns]
+    return sub[cols].reset_index(drop=True)
+
+
 def resumo_dataset(df: pd.DataFrame | None = None) -> dict:
     """Estatísticas rápidas para logging/README/relatórios."""
     if df is None:
